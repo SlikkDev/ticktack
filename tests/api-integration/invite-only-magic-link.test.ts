@@ -165,7 +165,17 @@ describe("invite-only magic-link joining", () => {
             : { expiresAt: new Date(Date.now() - 1000) },
         )
         .where(eq(schema.invitationTable.id, invite.id));
-      expect((await verifyLink(link)).status).toBe(403);
+      // Better Auth 1.7 sends a refused sign-up to the error callback with
+      // the refusal code instead of answering 403.
+      const refused = await verifyLink(link);
+      expect(refused.status).toBe(302);
+      expect(
+        new URL(
+          refused.headers.get("location") ?? "",
+          "http://localhost",
+        ).searchParams.get("error"),
+      ).toBe("REGISTRATION_NOT_ALLOWED");
+      expect(cookieFrom(refused)).not.toContain("session_token");
       expect(
         await db
           .select()

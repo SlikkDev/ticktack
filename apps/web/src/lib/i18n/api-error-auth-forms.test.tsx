@@ -16,7 +16,6 @@ import { useProviderSignIn } from "@/components/auth/use-provider-sign-in";
 const mocks = vi.hoisted(() => ({
   anonymous: vi.fn(),
   social: vi.fn(),
-  oauth2: vi.fn(),
   error: vi.fn(),
 }));
 
@@ -33,7 +32,6 @@ vi.mock("@/lib/auth-client", () => ({
     signIn: {
       anonymous: mocks.anonymous,
       social: mocks.social,
-      oauth2: mocks.oauth2,
     },
   },
 }));
@@ -104,7 +102,7 @@ describe("authentication error presentation", () => {
   });
 
   it("uses the localized operation fallback for an unknown provider exception", async () => {
-    mocks.oauth2.mockRejectedValue(new Error("Upstream opaque private detail"));
+    mocks.social.mockRejectedValue(new Error("Upstream opaque private detail"));
     const { result } = renderHook(() =>
       useProviderSignIn({
         callbackURL: "/dashboard",
