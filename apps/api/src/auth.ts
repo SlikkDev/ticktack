@@ -695,16 +695,24 @@ export const auth = betterAuth({
       config: [
         {
           providerId: "custom",
+          // Existing installations register this URL with their identity provider.
+          redirectURI: `${baseURLWithoutPath}/api/auth/oauth2/callback/custom`,
+          // Better Auth 1.6 keyed accounts by the profile id, falling back to sub.
+          accountSubject: ({ profile }) =>
+            profile.id !== undefined && profile.id !== null && profile.id !== ""
+              ? profile.id
+              : (profile.sub ?? ""),
           clientId: process.env.CUSTOM_OAUTH_CLIENT_ID || "",
           clientSecret: resolveFileSecret("CUSTOM_OAUTH_CLIENT_SECRET"),
-          authorizationUrl: process.env.CUSTOM_OAUTH_AUTHORIZATION_URL || "",
-          tokenUrl: process.env.CUSTOM_OAUTH_TOKEN_URL || "",
-          userInfoUrl: process.env.CUSTOM_OAUTH_USER_INFO_URL || "",
+          authorizationUrl:
+            process.env.CUSTOM_OAUTH_AUTHORIZATION_URL || undefined,
+          tokenUrl: process.env.CUSTOM_OAUTH_TOKEN_URL || undefined,
+          userInfoUrl: process.env.CUSTOM_OAUTH_USER_INFO_URL || undefined,
           scopes: process.env.CUSTOM_OAUTH_SCOPES?.split(",")
             .map((s) => s.trim())
             .filter(Boolean) || ["profile", "email"],
           responseType: process.env.CUSTOM_OAUTH_RESPONSE_TYPE || "code",
-          discoveryUrl: process.env.CUSTOM_OAUTH_DISCOVERY_URL || "",
+          discoveryUrl: process.env.CUSTOM_OAUTH_DISCOVERY_URL || undefined,
           pkce: process.env.CUSTOM_AUTH_PKCE !== "false",
           mapProfileToUser: mapCustomOAuthProfileToUser,
         },

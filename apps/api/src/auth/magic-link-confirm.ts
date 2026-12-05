@@ -9,6 +9,7 @@ import {
   jsonResponse,
   z,
 } from "../openapi";
+import { isRefusedRegistrationRedirect } from "./magic-link-refusal";
 import { isPasswordlessAuth } from "./passwordless-config";
 import { consumeAuthLimit } from "./throttle";
 
@@ -62,7 +63,7 @@ export const magicLinkConfirmation = apiRouter().openapi(route, async (c) => {
       asResponse: true,
     });
     if (!response.ok) {
-      if (response.status === 403)
+      if (response.status === 403 || isRefusedRegistrationRedirect(response))
         throw new HTTPException(403, { message: "Sign-in is not allowed" });
       throw new HTTPException(400, {
         message: "Invalid or expired sign-in link",

@@ -5,6 +5,7 @@ import {
   isLegacyCredentialWrite,
   assertCredentialWrite,
   rememberPasswordChange,
+  authorizePasswordChange,
 } from "../auth/legacy-proof";
 import type { BetterAuthOptions } from "better-auth";
 import { getCurrentAuthContext } from "@better-auth/core/context";
@@ -81,6 +82,26 @@ export function authDatabaseAdapter(
           )
             rememberDeviceGrant(ctx, user);
           return result;
+        });
+      },
+      async deleteMany(data: Parameters<DBAdapter["deleteMany"]>[0]) {
+        const ctx = await getCurrentAuthContext().catch(() => null);
+        const userId = ctx?.context.session?.user.id;
+        if (
+          data.model !== "session" ||
+          ctx?.path !== "/change-password" ||
+          !userId ||
+          data.where.length !== 1 ||
+          data.where[0]?.field !== "userId" ||
+          data.where[0]?.value !== userId
+        )
+          return adapter.deleteMany(data);
+        // Revoking the actor's sessions ends the session the credential write
+        // is authorized by: check it now, under the same user lock.
+        return db.transaction(async (tx) => {
+          const user = await lockAuthUser(tx, userId);
+          await authorizePasswordChange(tx, ctx, user);
+          return drizzleAdapter(tx, config)(options).deleteMany(data);
         });
       },
       async findOne<T>(data: Parameters<DBAdapter["findOne"]>[0]) {

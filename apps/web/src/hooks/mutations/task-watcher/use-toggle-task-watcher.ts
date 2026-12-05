@@ -6,13 +6,7 @@ function useToggleTaskWatcher(taskId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      userId,
-      watching,
-    }: {
-      userId: string;
-      watching: boolean;
-    }) =>
+    mutationFn: ({ userId, watching }: { userId: string; watching: boolean }) =>
       watching
         ? addTaskWatcher({ taskId, userId })
         : removeTaskWatcher({ taskId, userId }),

@@ -513,6 +513,46 @@ describe("invitations with project access", () => {
     const [invitation] = (await listed.json()) as { projectIds: string[] }[];
     expect(invitation?.projectIds).toEqual([ctx.alpha.id]);
   });
+
+  it("shows members without invite permission an empty invitation list and refuses outsiders", async () => {
+    const ctx = await createInvitationWorkspace();
+    const invite = async (email: string) =>
+      (await (
+        await ctx.ownerRequest("/auth/organization/invite-member", {
+          method: "POST",
+          body: {
+            organizationId: ctx.workspaceId,
+            email,
+            role: "member",
+            projectAccess: "all",
+          },
+        })
+      ).json()) as { id: string };
+    const memberInvitation = await invite("member@example.com");
+    await invite("client@example.com");
+    const member = await signUpWithSession(ctx.app, {
+      email: "member@example.com",
+      name: "Member",
+    });
+    const memberRequest = projectAccessApi({ cookie: member.cookies });
+    await memberRequest("/auth/organization/accept-invitation", {
+      method: "POST",
+      body: { invitationId: memberInvitation.id },
+    });
+    const path = `/auth/organization/list-invitations?organizationId=${ctx.workspaceId}`;
+
+    const listed = await memberRequest(path);
+    expect(listed.status).toBe(200);
+    expect(await listed.json()).toEqual([]);
+
+    const outsider = await signUpWithSession(ctx.app, {
+      email: "outsider@example.com",
+      name: "Outsider",
+    });
+    expect(
+      (await projectAccessApi({ cookie: outsider.cookies })(path)).status,
+    ).toBe(403);
+  });
 });
 
 describe("notification rules with project access", () => {
