@@ -105,6 +105,7 @@ import { migrateApiKeyReferenceId } from "./utils/migrate-apikey-reference-id";
 import { migrateNotificationPreferencesSchema } from "./utils/migrate-notification-preferences-schema";
 import { migrateSessionColumn } from "./utils/migrate-session-column";
 import { migrateWorkspaceUserEmail } from "./utils/migrate-workspace-user-email";
+import { normalizeCustomOAuthRequest } from "./utils/normalize-custom-oauth-request";
 import { normalizeApiServerUrl } from "./utils/openapi-spec";
 import { seedDefaultWorkspaceRoles } from "./utils/seed-default-workspace-roles";
 import { drainSignInEmails } from "./utils/sign-in-email-tasks";
@@ -770,7 +771,11 @@ export function createApp() {
       if (session?.session && session.user) {
         return withJsonRateLimit(
           await withJsonNotFound(
-            await auth.handler(new Request(c.req.raw, { headers })),
+            await auth.handler(
+              await normalizeCustomOAuthRequest(
+                new Request(c.req.raw, { headers }),
+              ),
+            ),
           ),
         );
       }
@@ -783,7 +788,11 @@ export function createApp() {
 
       const response = await withJsonRateLimit(
         await withJsonNotFound(
-          await auth.handler(new Request(c.req.raw, { headers })),
+          await auth.handler(
+            await normalizeCustomOAuthRequest(
+              new Request(c.req.raw, { headers }),
+            ),
+          ),
         ),
       );
       c.set(
@@ -798,7 +807,9 @@ export function createApp() {
     }
 
     return withJsonRateLimit(
-      await withJsonNotFound(await auth.handler(c.req.raw)),
+      await withJsonNotFound(
+        await auth.handler(await normalizeCustomOAuthRequest(c.req.raw)),
+      ),
     );
   });
 

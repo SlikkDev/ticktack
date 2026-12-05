@@ -14,10 +14,28 @@ const resets = new WeakMap<
   AuthEndpointContext,
   { id: string; epoch: number | null }
 >();
+// Better Auth 1.7 revokes the actor's sessions before it writes the new
+// password, so the live session is checked when the revocation starts.
+const passwordChangeAuthorizations = new WeakMap<
+  AuthEndpointContext,
+  { id: string; epoch: number | null }
+>();
 const passwordChanges = new WeakMap<
   AuthEndpointContext,
   { id: string; epoch: number | null; credentialId: string; password: string }
 >();
+
+export async function authorizePasswordChange(
+  tx: AuthTransaction,
+  ctx: AuthEndpointContext,
+  user: { id: string; authRevokedAt: Date | null },
+) {
+  await assertCredentialWrite(tx, ctx, user);
+  passwordChangeAuthorizations.set(ctx, {
+    id: user.id,
+    epoch: user.authRevokedAt?.getTime() ?? null,
+  });
+}
 
 export async function rememberPasswordChange(
   tx: AuthTransaction,
@@ -171,6 +189,14 @@ export async function assertCredentialWrite(
       return;
   } else {
     const actor = ctx.context.session;
+    const authorized = passwordChangeAuthorizations.get(ctx);
+    if (
+      ctx.path === "/change-password" &&
+      actor?.user.id === user.id &&
+      authorized?.id === user.id &&
+      authorized.epoch === (user.authRevokedAt?.getTime() ?? null)
+    )
+      return;
     const [session] = actor
       ? await tx
           .select({ id: schema.sessionTable.id })

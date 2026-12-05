@@ -28,16 +28,11 @@ export function useProviderSignIn({
       setPending(provider);
       const options = { headers: captcha.headers };
       try {
-        const result =
-          provider === "custom"
-            ? await authClient.signIn.oauth2(
-                { providerId: "custom", callbackURL, errorCallbackURL },
-                options,
-              )
-            : await authClient.signIn.social(
-                { provider, callbackURL, errorCallbackURL },
-                options,
-              );
+        // Better Auth 1.7 serves generic OAuth providers as social providers.
+        const result = await authClient.signIn.social(
+          { provider, callbackURL, errorCallbackURL },
+          options,
+        );
         if (result.error) throw result.error;
         return true;
       } catch (error) {

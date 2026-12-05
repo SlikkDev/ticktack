@@ -484,6 +484,13 @@
       "when": 1794591404551,
       "tag": "0068_status_assign_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796478990212,
+      "tag": "0069_better_auth_team_membership",
+      "breakpoints": true
     }
   ]
 }
